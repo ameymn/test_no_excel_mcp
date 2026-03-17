@@ -7,7 +7,7 @@ import xlwings as xw
 #app = FastAPI()
 mcp = FastMCP("excel-ppt-generator")
 
-EXCEL_FILE = "/Users/ameymanagute/Desktop/dynmcp/dummy_tables.xlsx"
+EXCEL_FILE = "dummy_tables.xlsx"
 PPT_TEMPLATE = "blank.pptx"
 OUTPUT_FILE = "generated.pptx"
 
@@ -26,6 +26,17 @@ OUTPUT_FILE = "generated.pptx"
 @mcp.tool()
 def write_inputs(quantity, unit_price, country, customer_type, shipping_method, misc_fee):
 
+    """
+    Writes the following inputs
+        -quantity
+        -unit price
+        -country(US, CA, UK)
+        -customer type(Retail, Wholesale, VIP)
+        -shipping method(Standard, Expedited, Overnight)
+        -miscellaneous fee
+    into the excel sheet to do calculations on
+    """
+
     wb = load_workbook(EXCEL_FILE)
     sheet = wb["Inputs"]
 
@@ -41,6 +52,18 @@ def write_inputs(quantity, unit_price, country, customer_type, shipping_method, 
 ## reading excel output values
 @mcp.tool()
 def read_outputs():
+
+    """
+    Reads the following calculated outputs
+        -Subtotal
+        -Discount Rate
+        -Tax Rate
+        -Tax
+        -Shipping Cost
+        -misc fee
+        -Total
+    into the excel sheet to do calculations on
+    """
 
     app = xw.App(visible=False)
     wb = app.books.open(EXCEL_FILE)
@@ -62,15 +85,22 @@ def read_outputs():
 
 
 ##Generating the powerpoint
-"""
+@mcp.tool()
 def generate_ppt(data, title, company):
+
+    """
+    This edits a powerpoint based on the following inputs
+        -Data from the excel output
+        -Title
+        -company name
+    """
 
     prs = Presentation(PPT_TEMPLATE)
 
     replacements = {
         "{{title}}": title,
         "{{company}}": company,
-        "{{ totalPrice }}": str(data.get("Total", "")),
+        "{{totalPrice}}": str(data.get("Total", "")),
         "{{subtotal}}": str(data.get("Subtotal", "")),
         "{{discountRate}}": str(data.get("Discount Rate", "")),
         "{{discount}}": str(data.get("Discount", "")),
@@ -95,7 +125,7 @@ def generate_ppt(data, title, company):
             shape.text = text
 
     prs.save(OUTPUT_FILE)
-"""
+
 """"
 ## MCP Tools
 @mcp.tool()
