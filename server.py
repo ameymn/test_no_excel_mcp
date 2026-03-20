@@ -3,9 +3,12 @@ from openpyxl import load_workbook
 from pptx import Presentation
 import formulas
 
-mcp = FastMCP("excel-ppt-generator")
 
-EXCEL_FILE = "dummy_tables.xlsx"
+port = int(os.environ.get("PORT", 8080))
+mcp = FastMCP("excel-ppt-generator", host="0.0.0.0", port=port)
+
+BASE_DIR = os.path.dirname(os.path.abspath(__file__))
+EXCEL_FILE = os.path.join(BASE_DIR, "dummy_tables.xlsx")
 PPT_TEMPLATE = "blank.pptx"
 OUTPUT_FILE = "generated.pptx"
 
@@ -163,4 +166,4 @@ def generate_invoice(
 # ---------------------------------------------------
 
 if __name__ == "__main__":
-    mcp.run()
+    mcp.run(transport="streamable-http")
