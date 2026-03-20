@@ -47,10 +47,23 @@ def calculate_excel():
     Uses formulas library to compute Excel formulas
     """
 
-    model = formulas.ExcelModel().add_book(EXCEL_FILE)
-    model.calculate()
+    xl = formulas.ExcelModel()
+    xl.loads(EXCEL_FILE).finish()
+    sol = xl.calculate()
 
-    return model
+    return sol
+
+
+def _get_cell(sol, cell):
+    """Extract a scalar value from a formulas Solution by cell reference."""
+    filename = os.path.basename(EXCEL_FILE)
+    sheet, cell_ref = cell.upper().split("!")
+    key = f"'[{filename}]{sheet}'!{cell_ref}"
+    val = sol.get(key)
+    if val is None:
+        return None
+    # Ranges wrapper: value is nested like [[x]]
+    return val.value[0][0]
 
 
 # ---------------------------------------------------
@@ -63,18 +76,17 @@ def read_outputs():
     Reads calculated outputs WITHOUT Excel installed
     """
 
-    model = calculate_excel()
+    sol = calculate_excel()
 
-    # Map known output cells (adjust if needed)
     data = {
-        "Subtotal": model["Outputs!B2"].value,
-        "Discount Rate": model["Outputs!B3"].value,
-        "Discount": model["Outputs!B4"].value,
-        "Tax Rate": model["Outputs!B5"].value,
-        "Tax": model["Outputs!B6"].value,
-        "Shipping Cost": model["Outputs!B7"].value,
-        "Misc Fee": model["Outputs!B8"].value,
-        "Total": model["Outputs!B9"].value,
+        "Subtotal": _get_cell(sol, "OUTPUTS!B2"),
+        "Discount Rate": _get_cell(sol, "OUTPUTS!B3"),
+        "Discount": _get_cell(sol, "OUTPUTS!B4"),
+        "Tax Rate": _get_cell(sol, "OUTPUTS!B5"),
+        "Tax": _get_cell(sol, "OUTPUTS!B6"),
+        "Shipping Cost": _get_cell(sol, "OUTPUTS!B7"),
+        "Misc Fee": _get_cell(sol, "OUTPUTS!B8"),
+        "Total": _get_cell(sol, "OUTPUTS!B9"),
     }
 
     return data
