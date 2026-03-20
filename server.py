@@ -1,40 +1,23 @@
-#from fastapi import FastAPI
 from mcp.server.fastmcp import FastMCP
 from openpyxl import load_workbook
 from pptx import Presentation
-import xlwings as xw
+import formulas
 
-#app = FastAPI()
 mcp = FastMCP("excel-ppt-generator")
 
 EXCEL_FILE = "dummy_tables.xlsx"
 PPT_TEMPLATE = "blank.pptx"
 OUTPUT_FILE = "generated.pptx"
 
-# User prompt 
-# It will the user to enter the input values 
-# Tool will enter this in excel
-# After entering the inputs the tool will show the user output
-# And then the user approves and then we start filling the PPT 
 
-## To get values from excel
-## Modify the inputs in excel
-## preview outputs
-## generate ppt
+# ---------------------------------------------------
+# WRITE USER INPUTS (A2–F2)
+# ---------------------------------------------------
 
-# Writing user inputs into excel
 @mcp.tool()
 def write_inputs(quantity, unit_price, country, customer_type, shipping_method, misc_fee):
-
     """
-    Writes the following inputs
-        -quantity
-        -unit price
-        -country(US, CA, UK)
-        -customer type(Retail, Wholesale, VIP)
-        -shipping method(Standard, Expedited, Overnight)
-        -miscellaneous fee
-    into the excel sheet to do calculations on
+    Writes user inputs into Excel Inputs sheet
     """
 
     wb = load_workbook(EXCEL_FILE)
@@ -49,50 +32,59 @@ def write_inputs(quantity, unit_price, country, customer_type, shipping_method, 
 
     wb.save(EXCEL_FILE)
 
-## reading excel output values
+    return {"status": "inputs_written"}
+
+
+# ---------------------------------------------------
+# CALCULATE EXCEL (NO EXCEL APP NEEDED)
+# ---------------------------------------------------
+
+def calculate_excel():
+    """
+    Uses formulas library to compute Excel formulas
+    """
+
+    model = formulas.ExcelModel().add_book(EXCEL_FILE)
+    model.calculate()
+
+    return model
+
+
+# ---------------------------------------------------
+# READ OUTPUTS
+# ---------------------------------------------------
+
 @mcp.tool()
 def read_outputs():
-
     """
-    Reads the following calculated outputs
-        -Subtotal
-        -Discount Rate
-        -Tax Rate
-        -Tax
-        -Shipping Cost
-        -misc fee
-        -Total
-    into the excel sheet to do calculations on
+    Reads calculated outputs WITHOUT Excel installed
     """
 
-    app = xw.App(visible=False)
-    wb = app.books.open(EXCEL_FILE)
-    sheet = wb.sheets["Outputs"]
+    model = calculate_excel()
 
-    data = {}
-    row = 2
-    while True:
-        metric = sheet.range(f"A{row}").value
-        value = sheet.range(f"B{row}").value
-        if metric is None:
-            break
-        data[metric] = value
-        row += 1
+    # Map known output cells (adjust if needed)
+    data = {
+        "Subtotal": model["Outputs!B2"].value,
+        "Discount Rate": model["Outputs!B3"].value,
+        "Discount": model["Outputs!B4"].value,
+        "Tax Rate": model["Outputs!B5"].value,
+        "Tax": model["Outputs!B6"].value,
+        "Shipping Cost": model["Outputs!B7"].value,
+        "Misc Fee": model["Outputs!B8"].value,
+        "Total": model["Outputs!B9"].value,
+    }
 
-    wb.close()
-    app.quit()
     return data
 
 
-##Generating the powerpoint
+# ---------------------------------------------------
+# GENERATE PPT
+# ---------------------------------------------------
+
 @mcp.tool()
 def generate_ppt(data, title, company):
-
     """
-    This edits a powerpoint based on the following inputs
-        -Data from the excel output
-        -Title
-        -company name
+    Generate PowerPoint from Excel outputs
     """
 
     prs = Presentation(PPT_TEMPLATE)
@@ -126,8 +118,13 @@ def generate_ppt(data, title, company):
 
     prs.save(OUTPUT_FILE)
 
-""""
-## MCP Tools
+    return {"status": "ppt_generated", "file": OUTPUT_FILE}
+
+
+# ---------------------------------------------------
+# ALL IN ONE
+# ---------------------------------------------------
+"""
 @mcp.tool()
 def generate_invoice(
     quantity: float,
@@ -139,7 +136,7 @@ def generate_invoice(
     title: str,
     company: str
 ):
-
+   
 
     write_inputs(
         quantity,
@@ -150,8 +147,20 @@ def generate_invoice(
         misc_fee
     )
 
-outputs = read_outputs()
+    outputs = read_outputs()
+
+    generate_ppt(outputs, title, company)
+
+    return {
+        "status": "success",
+        "outputs": outputs,
+        "file": OUTPUT_FILE
+    }
 """
+
+# ---------------------------------------------------
+# RUN SERVER
+# ---------------------------------------------------
 
 if __name__ == "__main__":
     mcp.run()
