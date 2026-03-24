@@ -37,3 +37,6 @@ env/
 .idea/
 *.swp
 *.swo
+
+# Generated PowerPoint outputs
+generated*.pptx

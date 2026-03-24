@@ -4,17 +4,17 @@ The **Excel-PPT Generator** is a Model Context Protocol (MCP) server that automa
 
 ## Features
 * **Write Inputs**: Updates specific Excel cells (Quantity, Price, Country, etc.) directly from a chat interface.
-* **Read Outputs**: Uses `xlwings` to open Excel and read calculated results (Subtotal, Tax, Total), ensuring all formulas are fully evaluated.
+* **Read Outputs**: Uses the `formulas` library to evaluate Excel formulas and read calculated results (Subtotal, Tax, Total) without needing Excel installed.
 * **Generate PPT**: Automatically populates a PowerPoint template by replacing placeholders (e.g., `{{total}}`) with actual data from the Excel output.
 
 ## Setup
 
 ### 1. Prerequisites
-* **Windows OS**: Required because `xlwings` interacts with the local Excel desktop application.
-* **Python 3.10+**.
-* **Dependencies**: Install via pip:
+* **Python 3.13+**.
+* **[uv](https://docs.astral.sh/uv/)**: Used as the package manager and project runner.
+* **Dependencies**: Install via uv:
     ```bash
-    pip install mcp openpyxl python-pptx xlwings
+    uv sync
     ```
 
 ### 2. Files Required
@@ -23,7 +23,12 @@ Ensure the following files are in your project directory:
 * `dummy_tables.xlsx`: Your workbook with "Inputs" and "Outputs" sheets.
 * `blank.pptx`: Your template containing placeholder tags.
 
-### 3. Claude Desktop Configuration
+### 3. Run the Server
+```bash
+uv run server.py
+```
+
+### 4. Claude Desktop Configuration
 Add the server to your `claude_desktop_config.json` file:
 
 ```json
